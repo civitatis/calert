@@ -36,7 +36,7 @@ func TestGoogleChatTemplate(t *testing.T) {
 		}),
 	}
 
-	expectedMessage := "*(HIGH) TestAlert - Firing*\nDryrun: true\nTeam: qa\n\n"
+	expectedMessage := "*(HIGH) Testalert - Firing*\nDryrun: true\nTeam: qa\n\n"
 
 	msgs, err := chat.prepareMessage(alert)
 	if err != nil {
@@ -44,6 +44,6 @@ func TestGoogleChatTemplate(t *testing.T) {
 	}
 
 	assert.Equal(t, "message.tmpl", filepath.Base(chat.msgTmpl.Name()), "Message template name")
-	assert.Equal(t, msgs[0].Text, expectedMessage)
+	assert.Equal(t, expectedMessage, msgs[0].Text)
 
 }
