@@ -98,7 +98,6 @@ func (m *GoogleChatManager) sendMessage(msg chatv1.Message, threadKey string) er
 	endpoint := u.String()
 
 	// Send the request.
-	m.lo.Debug("sending alert", "url", endpoint, "msg", msg.Text)
 	resp, err := m.client.Post(endpoint, "application/json", bytes.NewBuffer(out))
 	if err != nil {
 		return err

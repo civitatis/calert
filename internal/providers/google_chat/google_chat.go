@@ -69,7 +69,14 @@ func NewGoogleChat(opts GoogleChatOpts) (*GoogleChatManager, error) {
 	client.RetryWaitMax = opts.RetryWaitMax
 	client.HTTPClient.Timeout = opts.Timeout
 	client.HTTPClient.Transport = transport
-	client.Logger = &slogAdapter{logger: opts.Log}
+	// Avoid logging webhook URLs (including credentials) on failed attempts.
+	client.Logger = nil
+	client.RequestLogHook = waitForSpace
+	client.ResponseLogHook = func(_ retryablehttp.Logger, resp *http.Response) {
+		if resp.StatusCode >= 400 {
+			opts.Log.Warn("Google Chat rejected request", "room", opts.Room, "status", resp.StatusCode)
+		}
+	}
 
 	// Initialise the map of active alerts.
 	alerts := make(map[string]AlertDetails, 0)
@@ -141,7 +148,7 @@ func (m *GoogleChatManager) Push(alerts []alertmgrtmpl.Alert) error {
 
 		// Dispatch an HTTP request for each message.
 		for _, msg := range msgs {
-			var threadKey = m.activeAlerts.alerts[a.Fingerprint].UUID.String()
+			threadKey := m.activeAlerts.loookup(a.Fingerprint)
 
 			// Send message to API.
 			if m.dryRun {
@@ -149,7 +156,7 @@ func (m *GoogleChatManager) Push(alerts []alertmgrtmpl.Alert) error {
 			} else {
 				if err := m.sendMessage(msg, threadKey); err != nil {
 					m.metrics.Increment(fmt.Sprintf(`alerts_dispatched_errors_total{provider="%s", room="%s", reason="sending"}`, m.ID(), m.Room()))
-					m.lo.Error("error sending message", "error", err)
+					m.lo.Error("error sending message", "room", m.Room(), "error_type", fmt.Sprintf("%T", err))
 					continue
 				}
 			}
